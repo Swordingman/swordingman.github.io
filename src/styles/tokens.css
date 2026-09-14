@@ -1,0 +1,123 @@
+/* ==========================================================================
+   Design Tokens — Portfolio
+   Theme: 典籍 / 羊皮书页 (book & manuscript paper)
+
+   No pure black and no pure white anywhere. Surfaces are warm paper, text is
+   ink, accents are seal-red and bronze. Depth comes from warm, low-opacity
+   diffuse shadow rather than from hard borders or glow.
+
+   Contrast ratios in the comments are measured against --paper.
+   ========================================================================== */
+
+:root {
+  /* --- Surfaces: sheets of paper, stacked ------------------------------- */
+  --paper: #f5f2eb; /* the page itself */
+  --paper-band: #efece4; /* alternating section band, a deeper sheet */
+  --paper-inset: #e9e5da; /* inset wells: code, tables, pressed areas */
+  --paper-raised: #fbf9f4; /* lifted leaf: cards, figures */
+
+  /* --- Ink -------------------------------------------------------------- */
+  --ink: #1c1917; /* 15.64:1  headings, primary text */
+  --ink-soft: #27272a; /* 13.32:1  body text */
+  --ink-muted: #57534e; /*  6.82:1  secondary text, labels */
+  --ink-faint: #6b6560; /*   5.6:1  meta, timestamps, captions */
+
+  /* --- Rules: creases and printed lines --------------------------------- */
+  --rule: #e7e2d7; /* hairline between rows */
+  --rule-strong: #d5ccb8; /* section boundary, table head */
+  --rule-ink: #b8ae98; /* heavier printed rule */
+
+  /* --- Accents ---------------------------------------------------------- */
+  --seal: #b91c1c; /*  5.79:1  seal-paste red: emphasis, links, primary CTA */
+  --seal-deep: #8f1616; /* hover / pressed */
+  --seal-wash: rgba(185, 28, 28, 0.08); /* tint behind active states */
+  --bronze: #854d0e; /*  6.13:1  classical bronze: secondary emphasis */
+  --bronze-wash: rgba(133, 77, 14, 0.1);
+
+  /* --- Semantic state --------------------------------------------------- */
+  --state-done: #166534; /*  6.38:1 */
+  --state-wip: #9a3412; /*  6.54:1  burnt sienna reads as "in progress" */
+  --state-code: #1e5f74; /*   6.2:1  muted teal ink */
+
+  /* --- Local semantic colour: Barrier only. Never global. (Q2) ---------- */
+  --barrier: #7c3aed; /* ink violet, legible on paper */
+
+  /* --- Type families ----------------------------------------------------
+     Webfonts are subset at build time (scripts/subset-fonts.mjs) from
+     OFL-licensed sources; system stacks remain as fallback so a missing
+     glyph degrades instead of rendering tofu.
+
+     Three voices: serif for headings (the manuscript), sans for body
+     (readable at length), mono for facts, code and identifiers.
+     ---------------------------------------------------------------------- */
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun",
+    Georgia, "Times New Roman", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", "Noto Sans SC", ui-monospace, "SF Mono",
+    SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
+  /* --- Type scale ------------------------------------------------------- */
+  --fs-display: 42px;
+  --fs-h1: 33px;
+  --fs-h2: 25px;
+  --fs-h3: 19px;
+  --fs-body: 17px;
+  --fs-small: 15px;
+  --fs-mono: 14px;
+  --fs-tiny: 12px;
+
+  /* --- Spacing ---------------------------------------------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  /* --- Layout ----------------------------------------------------------- */
+  --container-max: 1200px;
+  --measure: 34em; /* ~38–46 CJK glyphs per line */
+  --gutter: 64px;
+  --header-h: 56px;
+
+  /* --- Shape ------------------------------------------------------------ */
+  --radius-0: 0px;
+  --radius-1: 2px;
+  --radius-2: 3px;
+
+  /* --- Depth: warm diffuse shadow, paper resting on paper --------------- */
+  --shadow-leaf: 0 1px 2px rgba(44, 34, 25, 0.04),
+    0 4px 20px -2px rgba(44, 34, 25, 0.06);
+  --shadow-lift: 0 2px 4px rgba(44, 34, 25, 0.05),
+    0 10px 32px -6px rgba(44, 34, 25, 0.1);
+  --shadow-press: inset 0 1px 2px rgba(44, 34, 25, 0.08);
+
+  /* --- Motion ----------------------------------------------------------- */
+  --ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+  --dur: 160ms;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --fs-display: 30px;
+    --fs-h1: 26px;
+    --fs-h2: 21px;
+    --fs-h3: 17px;
+    --fs-body: 16px;
+    --fs-small: 14px;
+    --fs-mono: 13px;
+    --gutter: 20px;
+    --header-h: 52px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root {
+    --gutter: 32px;
+  }
+}

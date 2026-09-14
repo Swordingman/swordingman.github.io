@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>acceptance-probe</title>
+    <style>
+      body { margin: 0; background: #000; }
+      iframe { border: 0; display: block; }
+      pre { color: #0f0; font: 12px/1.5 monospace; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <!--
+      Acceptance probe.
+
+      The implementing agent cannot view images, so the site is verified by
+      driving it: both routes at three viewports in same-origin iframes, real
+      clicks on the real controls, and measurements of the rendered result.
+      Findings are written into <pre id="out"> and captured with
+      `chrome --dump-dom`.
+
+      Dev-only. Lives in scripts/ and never enters the production bundle.
+    -->
+    <pre id="out">running…</pre>
+    <script>
+      const VIEWPORTS = [
+        { name: "desktop", w: 1440, h: 900 },
+        { name: "tablet", w: 768, h: 1024 },
+        { name: "mobile", w: 375, h: 812 },
+      ];
+      const ROUTES = [
+        { name: "home", path: "/" },
+        { name: "case", path: "/work/sts2-penance" },
+      ];
+
+      const L = [];
+      const log = (s) => L.push(s);
+      const fail = [];
+      const ok = [];
+      const check = (cond, label) => {
+        (cond ? ok : fail).push(`${cond ? "PASS" : "FAIL"}  ${label}`);
+        return cond;
+      };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      function loadFrame(frame, path) {
+        return new Promise((res) => {
+          frame.addEventListener("load", res, { once: true });
+          frame.src = path;
+        });
+      }
+
+      async function audit(vp, route) {
+        const frame = document.createElement("iframe");
+        frame.width = vp.w;
+        frame.height = vp.h;
+        document.body.appendChild(frame);
+        await loadFrame(frame, route.path);
+        await wait(1100);
+
+        const win = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const tag = `${vp.name}/${route.name}`;
+        log(`\n--- ${tag} (${vp.w}x${vp.h}) ---`);
+
+        // ---- layout -----------------------------------------------------
+        const de = doc.documentElement;
+        const overflows = de.scrollWidth > de.clientWidth + 1;
+        log(`docHeight=${de.scrollHeight}  scrollW=${de.scrollWidth}  clientW=${de.clientWidth}`);
+        check(!overflows, `${tag}: no horizontal overflow${overflows ? ` (${de.scrollWidth} > ${de.clientWidth})` : ""}`);
+
+        // Content inside an intentionally scrollable box (a code block) is
+        // supposed to be wider than the viewport — that is the design. Only
+        // flag elements that are not inside such a container.
+        const inScroller = (el) => {
+          for (let p = el.parentElement; p; p = p.parentElement) {
+            const ox = win.getComputedStyle(p).overflowX;
+            if (ox === "auto" || ox === "scroll") return true;
+          }
+          return false;
+        };
+        const offenders = [];
+        for (const el of doc.querySelectorAll("body *")) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.right > win.innerWidth + 1 && !inScroller(el)) {
+            offenders.push(`<${el.tagName.toLowerCase()}.${String(el.className).slice(0, 26)}> right=${Math.round(r.right)}`);
+          }
+        }
+        check(
+          offenders.length === 0,
+          `${tag}: no element overflows the viewport${offenders.length ? " -> " + offenders.slice(0, 4).join(" | ") : ""}`,
+        );
+
+        // ---- abnormal whitespace ---------------------------------------
+        const tallEmpty = [];
+        for (const el of doc.querySelectorAll("section, article, div")) {
+          const r = el.getBoundingClientRect();
+          if (r.height > 220 && el.children.length === 0 && !el.textContent.trim()) {
+            tallEmpty.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 20)} h=${Math.round(r.height)}`);
+          }
+        }
+        check(tallEmpty.length === 0, `${tag}: no tall empty blocks${tallEmpty.length ? " -> " + tallEmpty.join(" | ") : ""}`);
+
+        // ---- fonts ------------------------------------------------------
+        const bodyFont = win.getComputedStyle(doc.body).fontFamily.split(",")[0].replace(/["']/g, "");
+        const monoEl = doc.querySelector(".factbar__value, .u-mono");
+        const monoFont = monoEl ? win.getComputedStyle(monoEl).fontFamily.split(",")[0].replace(/["']/g, "") : "n/a";
+        log(`bodyFont=${bodyFont}  monoFont=${monoFont}`);
+        const faces = [...doc.fonts].map((f) => `${f.family}:${f.status}`);
+        check(
+          [...doc.fonts].some((f) => f.family.includes("Noto Sans SC") && f.status === "loaded"),
+          `${tag}: sans subset loaded (${faces.join(", ") || "none"})`,
+        );
+        const headingFont = (() => {
+          const h = doc.querySelector("h1, h2");
+          return h ? win.getComputedStyle(h).fontFamily.split(",")[0].replace(/["']/g, "") : "n/a";
+        })();
+        log(`headingFont=${headingFont}`);
+        check(
+          headingFont.includes("Noto Serif SC"),
+          `${tag}: headings use the serif face (${headingFont})`,
+        );
+        check(
+          [...doc.fonts].some((f) => f.family.includes("Noto Serif SC") && f.status === "loaded"),
+          `${tag}: serif subset loaded`,
+        );
+
+        // --- images: every one decoded, and the box was reserved ---------
+        const imgs = [...doc.querySelectorAll("img")];
+        const broken = imgs.filter((i) => i.complete && i.naturalWidth === 0);
+        check(broken.length === 0, `${tag}: no broken images${broken.length ? " -> " + broken.map((b) => b.getAttribute("src")).join(", ") : ""}`);
+        const noDims = imgs.filter((i) => !i.getAttribute("width") || !i.getAttribute("height"));
+        check(noDims.length === 0, `${tag}: every image declares width/height (${imgs.length} imgs)`);
+        const lazy = imgs.filter((i) => i.getAttribute("loading") === "lazy").length;
+        log(`images=${imgs.length} (lazy=${lazy}, eager=${imgs.length - lazy})`);
+        // Cumulative layout shift proxy: did any reserved box change ratio?
+        // Compare each image against its own frame: the frame carries the
+        // aspect ratio, and its 1px border changes the content box slightly.
+        const squashed = imgs.filter((i) => {
+          const frame = i.parentElement;
+          if (!frame) return false;
+          const r = i.getBoundingClientRect();
+          const fr = frame.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2 || fr.height < 2) return false;
+          return Math.abs(r.width / r.height - fr.width / fr.height) > 0.04;
+        });
+        check(
+          squashed.length === 0,
+          `${tag}: image boxes match declared aspect${squashed.length ? " -> " + squashed.map((i) => i.getAttribute("src")).join(", ") : ""}`,
+        );
+
+        // ---- headings / links / a11y -----------------------------------
+        check(doc.querySelectorAll("h1").length === 1, `${tag}: exactly one h1`);
+        const ext = [...doc.querySelectorAll('a[target="_blank"]')];
+        const badExt = ext.filter((a) => !(a.getAttribute("rel") || "").includes("noopener") || !a.querySelector(".ext__arrow"));
+        check(badExt.length === 0, `${tag}: ${ext.length} external links have rel + arrow`);
+        check([...doc.querySelectorAll("a,button")].filter((el) => /下载|download/i.test(el.textContent)).length === 0, `${tag}: no download affordance`);
+        const skip = doc.querySelector(".skip");
+        check(!!skip, `${tag}: skip link present`);
+        if (skip) check(!!doc.querySelector(skip.getAttribute("href")), `${tag}: skip target exists`);
+        const noAlt = [...doc.querySelectorAll("img")].filter((i) => i.getAttribute("alt") === null);
+        check(noAlt.length === 0, `${tag}: all imgs have alt`);
+        check(!!doc.querySelector('[class*="router-link"], a[href]'), `${tag}: anchors rendered`);
+
+        // ---- home-only static checks -----------------------------------
+        if (route.name === "home") {
+          const stamp = doc.querySelector(".dev__status .stamp");
+          check(!!stamp, `${tag}: 开发中 stamp outside collapsible body`);
+          if (stamp) {
+            const r = stamp.getBoundingClientRect();
+            check(
+              r.width > 0 && r.height > 0 && win.getComputedStyle(stamp).display !== "none",
+              `${tag}: 开发中 stamp visible (${Math.round(r.width)}x${Math.round(r.height)})`,
+            );
+            check(/开发中/.test(stamp.textContent), `${tag}: stamp text says 开发中`);
+          }
+          // In Development grouping: events/monsters are in-progress, and the
+          // planned column must not promise localisation work.
+          const groupText = (id) => {
+            const body = doc.querySelector(`#dev-panel-${id}`);
+            return body ? body.textContent.replace(/\s+/g, " ") : "";
+          };
+          const wip = groupText("wip");
+          const planned = groupText("planned");
+          check(/更多卡牌设计/.test(wip), `${tag}: 进行中 lists 更多卡牌设计`);
+          check(/3 个事件与 2 个怪物/.test(wip), `${tag}: 进行中 lists events and monsters`);
+          check(!/3 个事件与 2 个怪物/.test(groupText("done")), `${tag}: 已完成 no longer claims events and monsters`);
+          check(!/俄语/.test(planned), `${tag}: 计划中 no longer lists Russian localisation`);
+
+          // Earlier Work: every card and cover is bordered, and the text block
+          // carries its own padding.
+          const cards = [...doc.querySelectorAll(".earlier__item")];
+          check(cards.length === 3, `${tag}: three earlier-work cards`);
+          const unbordered = cards.filter((c) => {
+            const cs = win.getComputedStyle(c);
+            return parseFloat(cs.borderTopWidth) < 1;
+          });
+          check(unbordered.length === 0, `${tag}: every earlier-work card is bordered`);
+          const covers = [...doc.querySelectorAll(".earlier__thumb .plate__frame")];
+          check(covers.length === 3, `${tag}: three framed covers`);
+          check(
+            covers.every((f) => parseFloat(win.getComputedStyle(f).borderTopWidth) >= 1),
+            `${tag}: every cover is framed`,
+          );
+          const padless = [...doc.querySelectorAll(".earlier__body")].filter(
+            (b) => parseFloat(win.getComputedStyle(b).paddingLeft) < 8,
+          );
+          check(padless.length === 0, `${tag}: earlier-work text block has padding`);
+
+          const foot = doc.querySelector(".earlier__footnote");
+          check(!!foot && /历史记录/.test(foot.textContent), `${tag}: historical-data footnote present`);
+          check(!!doc.querySelector(".legal__summary"), `${tag}: copyright statement present`);
+          const build = doc.querySelector(".footer__note");
+          check(!!build && /静态站点/.test(build.textContent), `${tag}: no-tracking build note present`);
+        }
+
+        // ---- interactions ----------------------------------------------
+        if (route.name === "home") {
+          const tabs = [...doc.querySelectorAll(".compare__tab")];
+          check(tabs.length === 3, `${tag}: 3 CodeCompare pairs (${tabs.length})`);
+          if (tabs.length === 3) {
+            const before = (doc.querySelector(".compare__grid") || {}).textContent || "";
+            tabs[2].click();
+            await wait(340);
+            const after = (doc.querySelector(".compare__grid") || {}).textContent || "";
+            check(before.slice(0, 60) !== after.slice(0, 60) || before.length !== after.length, `${tag}: tab click switches content`);
+            check(tabs[2].getAttribute("aria-selected") === "true", `${tag}: aria-selected updates`);
+            tabs[2].focus();
+            tabs[2].dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+            await wait(340);
+            check(tabs[1].getAttribute("aria-selected") === "true", `${tag}: ArrowLeft moves selection`);
+          }
+
+          // Accordion behaviour is a small-screen (<640px) affordance; from
+          // 1024px up all three groups are permanently expanded. The test has
+          // to follow the same breakpoints as the CSS.
+          const panelDone = doc.querySelector("#dev-panel-done");
+          const panelPlanned = doc.querySelector("#dev-panel-planned");
+          if (panelDone && panelPlanned) {
+            if (vp.w < 640) {
+              check(
+                win.getComputedStyle(panelPlanned).display === "none",
+                `${tag}: 计划中 collapsed initially on mobile`,
+              );
+              check(
+                win.getComputedStyle(panelDone).display !== "none",
+                `${tag}: 已完成 expanded initially on mobile`,
+              );
+              // Click the toggle that owns THIS panel.
+              const plannedToggle = panelPlanned
+                .closest(".dev__group")
+                .querySelector(".dev__group-toggle");
+              plannedToggle.click();
+              await wait(260);
+              check(
+                win.getComputedStyle(panelPlanned).display !== "none",
+                `${tag}: clicking 计划中 expands it`,
+              );
+              check(
+                plannedToggle.getAttribute("aria-expanded") === "true",
+                `${tag}: accordion toggle updates aria-expanded`,
+              );
+            } else if (vp.w >= 1024) {
+              check(
+                win.getComputedStyle(panelPlanned).display !== "none",
+                `${tag}: all three groups expanded on desktop`,
+              );
+              // Toggling must not hide a panel on desktop.
+              doc.querySelector(".dev__group-toggle").click();
+              await wait(200);
+              check(
+                win.getComputedStyle(panelDone).display !== "none",
+                `${tag}: accordion click cannot hide content on desktop`,
+              );
+            } else {
+              // Tablet: single flow, panels expanded.
+              check(
+                win.getComputedStyle(panelPlanned).display !== "none",
+                `${tag}: groups expanded at tablet width`,
+              );
+            }
+          }
+
+          const details = doc.querySelector(".legal__details");
+          if (details) {
+            check(!details.open, `${tag}: legal disclosure starts collapsed`);
+            details.querySelector("summary").click();
+            await wait(200);
+            check(details.open, `${tag}: legal disclosure expands`);
+          }
+
+          const menu = doc.querySelector(".menu");
+          const drawer = doc.querySelector("#mobile-drawer");
+          if (vp.w < 1024) {
+            check(!!menu && !!drawer, `${tag}: mobile menu + drawer present`);
+            if (menu && drawer) {
+              check(!drawer.offsetParent, `${tag}: drawer hidden initially`);
+              menu.click();
+              await wait(280);
+              check(!!drawer.offsetParent, `${tag}: drawer opens`);
+              check(menu.getAttribute("aria-expanded") === "true", `${tag}: aria-expanded true when open`);
+              win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape" }));
+              await wait(280);
+              check(!drawer.offsetParent, `${tag}: Escape closes drawer`);
+            }
+          } else if (menu) {
+            check(!menu.offsetParent, `${tag}: menu button hidden on desktop`);
+          }
+
+          const cta = doc.querySelector(".story__cta .cta");
+          check(!!cta, `${tag}: case-study CTA present`);
+          if (cta) check(cta.getAttribute("href") === "/work/sts2-penance", `${tag}: CTA href correct`);
+        }
+
+        // ---- case-study-only checks ------------------------------------
+        if (route.name === "case") {
+          const codes = [...doc.querySelectorAll(".code__body")];
+          check(codes.length > 0, `${tag}: code blocks present (${codes.length})`);
+          check(codes.every((c) => c.getAttribute("tabindex") === "0"), `${tag}: every code block focusable`);
+          check(codes.every((c) => !!c.getAttribute("aria-label")), `${tag}: every code block labelled`);
+          check(!!doc.querySelector(".crumbs"), `${tag}: breadcrumb present`);
+          check(doc.querySelectorAll(".back a").length > 0, `${tag}: back-to-home link present`);
+          check(doc.querySelectorAll(".chapter").length === 3, `${tag}: three deep-dive chapters`);
+          check(!!doc.querySelector(".mtable"), `${tag}: mechanics spec table present`);
+          // Every mechanism row carries the same leading rule; none is
+          // singled out.
+          const names = [...doc.querySelectorAll(".mtable__name")];
+          check(names.length === 4, `${tag}: four mechanism rows (${names.length})`);
+          const ruled = names.filter((n) => parseFloat(win.getComputedStyle(n).borderLeftWidth) >= 1);
+          check(ruled.length === names.length, `${tag}: all mechanism rows share the leading rule (${ruled.length}/${names.length})`);
+          check(
+            names.every((n) => parseFloat(win.getComputedStyle(n).paddingLeft) >= 8),
+            `${tag}: mechanism rows are padded off the rule`,
+          );
+
+          const chans = [...doc.querySelectorAll(".channels__row")];
+          check(chans.length === 3, `${tag}: three feedback channels (${chans.length})`);
+          const chanText = chans.map((c) => c.textContent.replace(/\s+/g, " ")).join(" | ");
+          check(/505392837/.test(chanText), `${tag}: QQ shown in feedback channels`);
+          check(/创意工坊/.test(chanText), `${tag}: Steam workshop shown in feedback channels`);
+          const steam = doc.querySelector('.channels a[href*="steamcommunity.com"]');
+          check(!!steam, `${tag}: Steam channel is a real link`);
+          check(doc.querySelectorAll(".facttable__row").length >= 8, `${tag}: overview fact table populated`);
+        }
+
+        frame.remove();
+      }
+
+      async function reducedMotion() {
+        const frame = document.createElement("iframe");
+        frame.width = 1440;
+        frame.height = 900;
+        document.body.appendChild(frame);
+        await loadFrame(frame, "/");
+        await wait(900);
+        const win = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const moving = [];
+        for (const el of doc.querySelectorAll("*")) {
+          const cs = win.getComputedStyle(el);
+          if (cs.animationName && cs.animationName !== "none" && cs.animationDuration !== "0s") {
+            moving.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 22)}`);
+          }
+        }
+        const emulated = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        log(`\nreduced-motion: media query matches = ${emulated}`);
+        log(`reduced-motion: running animations => ${moving.length ? moving.join(" | ") : "none"}`);
+        check(!emulated || moving.length === 0, `reduced-motion: no running animations when reduce is active`);
+        frame.remove();
+      }
+
+      async function run() {
+        for (const vp of VIEWPORTS) {
+          for (const route of ROUTES) {
+            try {
+              await audit(vp, route);
+            } catch (e) {
+              log(`ERROR ${vp.name}/${route.name}: ${e && e.message}`);
+              fail.push(`ERROR ${vp.name}/${route.name}: ${e && e.message}`);
+            }
+          }
+        }
+
+        try {
+          await reducedMotion();
+        } catch (e) {
+          log("reduced-motion check failed: " + e.message);
+        }
+
+        log(`\n${"=".repeat(60)}`);
+        log(`SUMMARY: ${ok.length} passed, ${fail.length} failed`);
+        log(`${"=".repeat(60)}`);
+        if (fail.length) {
+          log("\nFAILURES:");
+          fail.forEach((f) => log("  " + f));
+        }
+        document.getElementById("out").textContent = L.join("\n");
+      }
+
+      run().catch((e) => {
+        document.getElementById("out").textContent = "PROBE ERROR: " + (e && e.stack ? e.stack : e);
+      });
+    </script>
+  </body>
+</html>
