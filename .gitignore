@@ -31,5 +31,3 @@ public/fonts
 # Source fonts and screenshots are large; both are reproducible.
 #   npm run fetch-fonts   -> .fonts/
 #   npm run media         -> public/media/
-.fonts
-public/media
