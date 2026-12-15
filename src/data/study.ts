@@ -14,26 +14,25 @@ import type { Figure } from "./types";
 
 export const study = {
   status: "done" as const,
-  year: "2026",
+  year: "2026.05 – 2026.11",
   character: "斥罪",
   game: "杀戮尖塔 2",
   title: "同一个 Mod，两套互不兼容的游戏 API",
   subtitle: "杀戮尖塔 2 的正式版与测试版接口不同，而玩家不该被迫关心这件事。",
   intro: [
-    "这是一个为《杀戮尖塔 2》制作的自定义角色模组，把《明日方舟》的叙拉古法官斥罪带进尖塔。它有 101 张卡牌、31 个 Power 效果、5 场事件和三套语言，但真正花时间的不是内容量，而是三件事：让同一个 Mod 同时支持游戏的正式版与测试版、让多人联机时每个玩家看到自己选的皮肤、以及把不断增长的内容维持在可控的结构里。",
+    "这是一个为《杀戮尖塔 2》制作的自定义角色模组，把《明日方舟》的叙拉古法官斥罪带进尖塔。它包含 101 张卡牌、31 个 Power 效果、13 件遗物、5 场事件、3 瓶药水与三套语言（Steam 创意工坊 4,000+ 订阅、92% 好评），但真正花时间的不是内容量，而是三件事：让同一个 Mod 同时支持游戏的正式版与测试版、让多人联机时每个玩家看到自己选的皮肤、以及把不断增长的流派、挑战规则与表现反馈维持在可控的结构里。",
   ],
   repo: { label: "GitHub 仓库", href: "https://github.com/Swordingman/STS2-PenanceMod" },
 };
 
-/** Overview fact table. Values verified in phase 1. */
+/** Overview fact table. Values verified against source & Steam Workshop records. */
 export const studyFacts: { label: string; value: string }[] = [
-  { label: "版本", value: "0.9.99" },
-  { label: "引擎", value: ".NET 9 · Godot 4.5.1 Mono" },
-  { label: "前置模组", value: "BaseLib 3.4.1+" },
-  { label: "最低游戏版本", value: "0.107.1" },
-  { label: "卡牌", value: "101（含 19 张能力牌）" },
-  { label: "Power 效果", value: "31" },
-  { label: "事件", value: "5" },
+  { label: "社区记录", value: "4,000+ 订阅 · 12,000+ 访客 · 92% 好评" },
+  { label: "引擎", value: ".NET 9 · Godot 4.5.1 Mono · Harmony" },
+  { label: "内容规模", value: "101 张卡牌 · 31 个 Power · 13 件遗物 · 5 场事件 · 3 瓶药水" },
+  { label: "补丁收敛", value: "相比初代 51 处字节码补丁降至 14 处" },
+  { label: "高难模式", value: "苦修之章 5 项规则修正挑战 + 起始卡组预设" },
+  { label: "动态表现", value: "三套皮肤 + 战斗数值阈值驱动的三态 Spine 待机" },
   { label: "本地化", value: "简体中文 · 英文 · 俄文" },
 ];
 
@@ -102,16 +101,17 @@ export const dualApi: StudySection = {
       ],
     },
     {
-      heading: "角色选择与挑战选项",
+      heading: "角色选择、苦修之章与预设卡组",
       body: [
-        "模组带有自己的角色选择界面与挑战选项，皮肤与难度都在这里选择。",
+        "模组在选人界面动态构建了「苦修之章」5 项高难规则修正挑战（屏障上限转格挡、屏障衰减换可治疗、荆棘/裁决右键主动触发器、狼群诅咒能量代价）以及起始卡组预览卡，皮肤、流派预设与挑战规则都在这里集中配置。",
       ],
       figures: [
         {
-          src: "/media/sts2-penance-select.jpg",
-          alt: "《杀戮尖塔 2》斥罪 Mod 的角色选择界面。",
+          src: "/media/sts2-penance-challenges.jpg",
+          alt: "《杀戮尖塔 2》斥罪 Mod 选人界面的苦修之章挑战列表与起始卡组预设卡。",
           width: 1440,
-          height: 807,
+          height: 809,
+          caption: "苦修之章 5 项规则修正挑战与起始卡组预设",
         },
       ],
     },
@@ -384,9 +384,9 @@ public class StrikePenance : PenanceBaseCard
       },
     },
     {
-      heading: "皮肤与场景",
+      heading: "皮肤与三态动态 Spine 待机",
       body: [
-        "三套皮肤，每套都有战斗、篝火、商店三种场景的独立骨骼动画。皮肤索引由玩家自己选择，并在联机时同步给其他玩家。",
+        "三套皮肤均具备战斗、篝火、商店三种场景的独立骨骼动画，并在联机时逐玩家同步。在 0.100.0 更新（c507067）中，还接入了由战斗数值阈值驱动的三态动态待机状态机：持有活力或力量 ≥ 5 切换一技能待机，荆棘环身 ≥ 20 切换二技能待机，裁决 ≥ 20 且力量 ≥ 8 切换三技能待机，让数值成长直接反馈到角色动作上。",
       ],
     },
     {

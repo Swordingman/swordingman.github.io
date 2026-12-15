@@ -1,11 +1,9 @@
 <script setup lang="ts">
 /**
- * Selected Work (spec §2.3, §1.5).
+ * Selected Work — Slay the Spire 1 & 2 published character Mods.
  *
- * Deliberately unequal weight: the flagship project takes a full-width row,
- * the two earlier ones share a row as compact blocks. The three must never
- * read as identical cards — that is the layout decision the whole brief
- * argued against.
+ * The two STS2 works take full-width feature rows; the two STS1 works share
+ * a compact two-column row below.
  */
 import SectionShell from "./SectionShell.vue";
 import ProjectStory from "./ProjectStory.vue";
@@ -20,7 +18,8 @@ const rest = projects.filter((p) => !p.featured);
     id="selected-work"
     index="01"
     label="Selected Work"
-    title="作品"
+    title="角色 Mod 作品"
+    intro="四款已公开发布的《杀戮尖塔》系列独立角色 Mod，累计超过 30,000+ 订阅与 88%–94% 好评。涵盖战斗机制设计、数值与多流派构筑、自定义 UI、联机同步与跨版本工程架构。"
   >
     <div class="work">
       <ProjectStory
@@ -52,6 +51,10 @@ const rest = projects.filter((p) => !p.featured);
 .work__feature {
   padding-bottom: var(--space-7);
   border-bottom: 1px solid var(--rule);
+}
+
+.work__feature + .work__feature {
+  padding-top: var(--space-7);
 }
 
 .work__pair {

@@ -1,11 +1,9 @@
 <script setup lang="ts">
 /**
- * Site footer (spec §2.8).
+ * Site footer.
  *
- * Carries the build-info statement (Q-8): static site, no cookies, no
- * third-party analytics. The copyright statement itself lives in the About
- * section, which the footer links to so it is reachable from the case study
- * page as well.
+ * Carries the build-info statement and keeps the copyright disclosure
+ * reachable from every route.
  */
 import { RouterLink } from "vue-router";
 import ExternalLink from "./ExternalLink.vue";
@@ -17,14 +15,15 @@ import { buildInfo, identity, links } from "../data/about";
     <div class="footer__inner">
       <div class="footer__top">
         <p class="footer__brand">
-          <span class="footer__name">{{ identity.name }}</span>
+          <span class="footer__name">{{ identity.realName }} · {{ identity.name }}</span>
           <span class="footer__handle u-mono">{{ identity.handle }}</span>
         </p>
 
         <ul class="footer__links" role="list">
           <li><ExternalLink :href="links.github" label="GitHub" /></li>
+          <li><ExternalLink :href="links.workshop" label="Steam 创意工坊" /></li>
           <li><ExternalLink :href="links.bilibili" label="Bilibili" /></li>
-          <li class="footer__qq u-mono">QQ {{ links.qq }}</li>
+          <li class="footer__qq u-mono">{{ links.email }}</li>
         </ul>
       </div>
 
@@ -33,7 +32,9 @@ import { buildInfo, identity, links } from "../data/about";
           {{ line }}
         </p>
         <p class="footer__note">
-          <RouterLink to="/#about" label="版权与第三方素材声明" />
+          <RouterLink class="footer__legal" to="/#about">
+            版权与第三方素材声明 →
+          </RouterLink>
         </p>
       </div>
     </div>
@@ -42,7 +43,7 @@ import { buildInfo, identity, links } from "../data/about";
 
 <style scoped>
 .footer {
-  background: var(--paper-band);
+  background: var(--paper);
   border-top: 1px solid var(--rule-strong);
   box-shadow: inset 0 1px 0 rgba(44, 34, 25, 0.02);
 }
@@ -90,7 +91,7 @@ import { buildInfo, identity, links } from "../data/about";
 .footer__qq {
   color: var(--ink-faint);
   font-size: var(--fs-tiny);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
 }
 
 .footer__bottom {
@@ -103,5 +104,16 @@ import { buildInfo, identity, links } from "../data/about";
   font-family: var(--font-mono);
   font-size: var(--fs-tiny);
   line-height: 1.7;
+}
+
+.footer__legal {
+  color: var(--seal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--seal) 35%, transparent);
+}
+
+.footer__legal:hover {
+  color: var(--seal-deep);
 }
 </style>

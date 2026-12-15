@@ -2,24 +2,18 @@
 /**
  * Hero.
  *
- * Copy sits beside an in-game capture; on tablet and below the capture moves
- * above the copy. Layout is validated at 375 / 768 / 1440.
+ * Editorial statement beside an interactive in-game capture plate switching
+ * across the author's three STS2 characters (Penance, Ho'olheyak, SilverAsh).
  */
+import { computed, ref } from "vue";
 import Container from "./Container.vue";
 import FactBar from "./FactBar.vue";
 import AppFigure from "./AppFigure.vue";
 import { RouterLink } from "vue-router";
-import { heroCopy, heroStats } from "../data/site";
-import type { Figure } from "../data/types";
+import { heroCopy, heroSlides, heroStats, identity } from "../data/site";
 
-/** The entry image: the mod running in-game. */
-const heroFigure: Figure = {
-  src: "/media/sts2-penance-gameplay.jpg",
-  alt: "《杀戮尖塔 2》斥罪 Mod 的实机战斗画面，屏幕右侧可见角色与屏障条。",
-  width: 1440,
-  height: 807,
-  caption: "杀戮尖塔 2 · 斥罪，实机画面",
-};
+const activeSlide = ref(0);
+const currentSlide = computed(() => heroSlides[activeSlide.value]);
 </script>
 
 <template>
@@ -27,28 +21,48 @@ const heroFigure: Figure = {
     <Container>
       <div class="hero__grid">
         <div class="hero__inner">
-          <p class="hero__eyebrow u-mono">食草兽 · Chirpchump</p>
+          <p class="hero__eyebrow u-mono">
+            {{ identity.realName }} · {{ identity.name }} · {{ identity.handle }}
+          </p>
+          <p class="hero__roles">{{ heroCopy.roles }}</p>
 
-        <h1 class="hero__title">
-          <span class="hero__line hero__line--lead">{{ heroCopy.lead }}</span>
-          <span class="hero__line">{{ heroCopy.method }}</span>
-          <span class="hero__line hero__line--span">{{ heroCopy.span }}</span>
-        </h1>
+          <h1 class="hero__title">
+            <span class="hero__line hero__line--lead">{{ heroCopy.lead }}</span>
+            <span class="hero__line">{{ heroCopy.method }}</span>
+            <span class="hero__line hero__line--span">{{ heroCopy.span }}</span>
+          </h1>
 
-        <FactBar class="hero__facts" :facts="heroStats" />
+          <FactBar class="hero__facts" :facts="heroStats" />
 
           <div class="hero__actions">
             <a class="btn btn--primary" href="#selected-work">
-              查看作品<span aria-hidden="true"> ↓</span>
+              查看角色作品<span aria-hidden="true"> ↓</span>
             </a>
             <RouterLink class="btn btn--quiet" to="/work/sts2-penance">
-              斥罪 · 案例<span aria-hidden="true"> →</span>
+              斥罪 · 架构案例<span aria-hidden="true"> →</span>
             </RouterLink>
+            <a class="btn btn--quiet" href="#engineering">
+              全栈与工程<span aria-hidden="true"> ↓</span>
+            </a>
           </div>
         </div>
 
         <div class="hero__plate">
-          <AppFigure :figure="heroFigure" priority />
+          <div class="plate-tabs" role="tablist" aria-label="切换实机画面">
+            <button
+              v-for="(slide, idx) in heroSlides"
+              :key="slide.id"
+              type="button"
+              role="tab"
+              class="plate-tabs__btn u-mono"
+              :class="{ 'plate-tabs__btn--active': idx === activeSlide }"
+              :aria-selected="idx === activeSlide"
+              @click="activeSlide = idx"
+            >
+              {{ slide.tab }}
+            </button>
+          </div>
+          <AppFigure :key="currentSlide.id" :figure="currentSlide.figure" priority />
         </div>
       </div>
     </Container>
@@ -57,7 +71,7 @@ const heroFigure: Figure = {
 
 <style scoped>
 .hero {
-  padding-block: var(--space-8) var(--space-7);
+  padding-block: var(--space-7) var(--space-7);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -73,10 +87,8 @@ const heroFigure: Figure = {
   min-width: 0;
 }
 
-/* The copy stays at a comfortable reading measure; the fact bar spans the
-   full container (spec §2.2 variant B, "col 1–12") so it carries the visual
-   weight the missing screenshot would have had. */
 .hero__eyebrow,
+.hero__roles,
 .hero__title,
 .hero__actions {
   max-width: 760px;
@@ -84,6 +96,14 @@ const heroFigure: Figure = {
 
 .hero__eyebrow {
   color: var(--ink-faint);
+  margin-bottom: var(--space-2);
+}
+
+.hero__roles {
+  font-family: var(--font-mono);
+  font-size: var(--fs-tiny);
+  color: var(--bronze);
+  letter-spacing: 0.03em;
   margin-bottom: var(--space-5);
 }
 
@@ -94,7 +114,7 @@ const heroFigure: Figure = {
   font-family: var(--font-serif);
   font-size: var(--fs-display);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.32;
   letter-spacing: 0.01em;
   color: var(--ink);
 }
@@ -105,17 +125,18 @@ const heroFigure: Figure = {
 
 .hero__line--span {
   color: var(--ink-muted);
-  font-size: 0.78em;
+  font-size: 0.72em;
+  line-height: 1.5;
 }
 
 .hero__facts {
-  margin-top: var(--space-7);
+  margin-top: var(--space-6);
 }
 
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-top: var(--space-6);
 }
 
@@ -123,7 +144,6 @@ const heroFigure: Figure = {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  /* 44px minimum touch target. */
   min-height: 44px;
   padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-1);
@@ -146,7 +166,6 @@ const heroFigure: Figure = {
   box-shadow: 0 1px 3px rgba(143, 22, 22, 0.28);
 }
 
-/* Secondary action: bronze, quieter than the seal. */
 .btn--quiet {
   border: 1px solid var(--rule-strong);
   color: var(--ink-muted);
@@ -158,23 +177,43 @@ const heroFigure: Figure = {
   background: var(--bronze-wash);
 }
 
+.plate-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.plate-tabs__btn {
+  padding: 4px var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: var(--fs-tiny);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.plate-tabs__btn:hover {
+  color: var(--ink);
+  border-color: var(--ink-faint);
+}
+
+.plate-tabs__btn--active {
+  background: var(--paper-inset);
+  color: var(--ink);
+  border-color: var(--bronze);
+}
+
 @media (min-width: 1024px) {
   .hero {
-    /* Vertical centring only where there is room for it; never on short
-       viewports, so content cannot be squashed. */
-    min-height: 62vh;
-    display: flex;
-    align-items: center;
-    padding-block: var(--space-9);
-  }
-
-  .hero > * {
-    width: 100%;
+    padding-block: var(--space-8) var(--space-8);
   }
 
   .hero__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-    gap: var(--space-8);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: var(--space-7);
     align-items: center;
   }
 
@@ -183,7 +222,6 @@ const heroFigure: Figure = {
   }
 }
 
-/* Tablet and below: image under the copy, full width. */
 @media (max-width: 1023px) {
   .hero__plate {
     order: -1;

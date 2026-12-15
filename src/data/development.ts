@@ -1,15 +1,11 @@
+import type { Fact, Figure } from "./types";
+
 /**
- * In Development content — STS2 Ho'olheyak.
+ * In Development content — STS2 SilverAsh (凛御银灰).
  *
- * Status discipline (author requirement, PORTFOLIO_CONTEXT.md §3.4): the
- * three groups below are strictly separated and must never be merged or
- * softened. "计划中" items are things the author explicitly confirmed as
- * future work; nothing here is inferred from the source tree.
- *
- * Every entry below was checked against the repository during the phase-1
- * audit. Where a feature is disabled rather than missing (the commented-out
- * encounters and event), it is listed under 计划中 because the author
- * confirmed those will be built on the STS1 template.
+ * Status discipline: the three groups below are strictly separated and never
+ * merged or softened. Verified directly against STS2_SilverAsh/README.md,
+ * local source file counts, and the 2026-12 resumes.
  */
 
 export interface DevelopmentGroup {
@@ -21,117 +17,108 @@ export interface DevelopmentGroup {
   items: string[];
 }
 
-export interface Commit {
-  hash: string;
+export interface Milestone {
   date: string;
-  /** Commit subject, translated from the original Chinese message. */
+  tag: string;
   subject: string;
-  /** The original message, kept verbatim. */
-  original: string;
 }
+
+export const developmentProject = {
+  character: "凛御银灰",
+  game: "杀戮尖塔 2",
+  codeName: "STS2_SilverAsh",
+  updated: "框架复用原型 · 2026.09 – 2026.11",
+  summary:
+    "霍尔海雅正式版上线后，将双分支 Loader、Spine GDExtension 与共用 PCK 构建管线抽离复用，快速落地第三套原创角色体系。围绕「投资（入场成长）」「周旋（抽弃牌堆调度）」与「开放性开局」探索手牌运营与节奏博弈。",
+};
+
+export const devFacts: Fact[] = [
+  { value: "89", label: "张卡牌已实现", evidence: "SilverAshModCore/Cards 下 89 个 .cs 文件" },
+  { value: "26", label: "个 Power 效果", evidence: "SilverAshModCore/Powers 下 26 个 .cs 文件" },
+  { value: "5", label: "件遗物", evidence: "SilverAshModCore/Relics 下 5 个 .cs 文件" },
+  { value: "2", label: "套 Spine 外观", evidence: "原皮与一皮 Spine 骨骼接入，选人页可切换" },
+];
 
 export const developmentGroups: DevelopmentGroup[] = [
   {
     id: "done",
     title: "已完成",
-    caption: "源码中已经存在并接入的部分。",
+    caption: "源码中已落地并通过 Beta 冒烟测试的部分。",
     items: [
-      "工程骨架与双分支构建",
-      "相位系统架构（六相位互斥）",
-      "变量子系统（α–ω 符号）",
-      "观星机制",
-      "3 套皮肤",
+      "复用双分支 Loader 与共用 PCK 构建管线（Stable / Beta 同目录适配）",
+      "89 张卡牌、26 个 Power 效果、5 件遗物核心玩法逻辑",
+      "「投资 / 周旋 / 寒冷 / 奇巧 / 远见 / 奇迹」机制与结算规则",
+      "原皮与一皮双 Spine 模型接入及本机偏好保存",
+      "Beta v0.113.1+ 游戏内战斗与构筑冒烟测试",
     ],
   },
   {
     id: "wip",
     title: "进行中",
-    caption: "已经开始、尚未收尾的部分。",
+    caption: "已经跑通核心框架、正在持续迭代的部分。",
     items: [
-      "更多卡牌设计",
-      "3 个事件与 2 个怪物",
-      "中文本地化收尾",
-      "英文本地化（待中文全部完成后添加）",
+      "手牌运营节奏与「开放性开局」数值平衡调优",
+      "先古牌「真卫式」获取入口与构筑闭环完善",
+      "补齐专属卡图、能力与遗物图标（当前用引擎内置占位图验证玩法）",
     ],
   },
   {
     id: "planned",
     title: "计划中",
-    caption: "已确认要做、目前尚未开始的部分。",
+    caption: "待核心数值定型后推进的阶段。",
     items: [
-      "2 个遭遇战（按杀戮尖塔 1 的模板制作）",
-      "怪物场景资源",
-      "挑战与难度界面",
+      "专属事件、挑战选项与开局预设卡组",
+      "中 / 英 / 俄三语本地化整理",
+      "Stable 正式版全流程验收与 Steam 创意工坊发布",
     ],
   },
 ];
 
-/**
- * Real commit history. Five commits, 2026-09-07 → 2026-09-09.
- * `original` is the author's own message, unedited.
- */
-export const commits: Commit[] = [
+/** Recent verified cross-project milestones across the STS2 Mod line (2026.09 – 2026.11). */
+export const milestones: Milestone[] = [
   {
-    hash: "bf0ab43",
-    date: "2026-09-07",
-    subject: "提交初始架构",
-    original: "提交初始架构",
+    date: "2026-09-26",
+    tag: "STS2 斥罪",
+    subject: "上线战斗数值驱动的三态动态 Spine 待机动画（c507067）",
   },
   {
-    hash: "d86be6c",
-    date: "2026-09-07",
-    subject: "重构相位机制的实现方法",
-    original: "重构了相位机制的实现方法",
+    date: "2026-11-03",
+    tag: "STS2 霍尔海雅",
+    subject: "完成基础版本并补全俄语本地化，上线 Steam 创意工坊（147a890 / 1c537cd）",
   },
   {
-    hash: "16f5e35",
-    date: "2026-09-07",
-    subject: "优化观星逻辑并修 bug",
-    original: "优化观星逻辑，并修改了bug",
+    date: "2026-11-17",
+    tag: "双作联动更新",
+    subject: "斥罪实装苦修之章 5 项挑战；霍尔海雅新增念写相机与 6 套可叠加预设（be69423 / 9b76cae）",
   },
   {
-    hash: "e00f901",
-    date: "2026-09-08",
-    subject: "修改大量本地化文本",
-    original: "修改了大量本地化文本语言",
-  },
-  {
-    hash: "c5b7a84",
-    date: "2026-09-09",
-    subject: "进行资源管理",
-    original: "进行了资源管理",
+    date: "2026-11-25",
+    tag: "工具链 & 银灰",
+    subject: "落地 Python .NET API Diff 工具链，完成凛御银灰 89 张卡牌原型冒烟测试",
   },
 ];
 
-/** Authorised verbatim quote (B4 / Q-7), shown as a real commit record. */
+/** Authorised verbatim quote, shown as a real commit record. */
 export const authorQuote = {
   text: "又一次修复了小酌一杯。代码之神保佑我最后一次修复这卡吧！",
   hash: "82f5c8b",
   note: "杀戮尖塔 1 · 斥罪 Mod 的开发记录",
 };
 
-/**
- * Screenshots for the in-development section. No gameplay capture exists yet,
- * so these show the character-select screen and the three skins.
- *
- * `alt` is written from each file's role, not from looking at the pixels.
- */
-export const devFigures = [
+/** Fresh in-game captures of STS2 SilverAsh prototype. */
+export const devFigures: Figure[] = [
   {
-    src: "/media/sts2-hoolheyak-select.jpg",
-    alt: "《杀戮尖塔 2》霍尔海雅 Mod 的角色选择界面。",
+    src: "/media/sts2-silverash-select.jpg",
+    alt: "《杀戮尖塔 2》凛御银灰原型的角色选择界面，展示一皮 Spine 模型、切换箭头与初始遗物冰晶剑鞘。",
     width: 1440,
-    height: 808,
+    height: 809,
+    caption: "选人界面 · 双皮 Spine 切换（遗物图标为原型占位）",
   },
   {
-    src: "/media/sts2-hoolheyak-skins.jpg",
-    alt: "霍尔海雅的三套皮肤并排展示的画面。",
+    src: "/media/sts2-silverash-gameplay.jpg",
+    alt: "《杀戮尖塔 2》凛御银灰原型的实机战斗画面，可见 Spine 角色模型、风雪之眼与占位卡面。",
     width: 1440,
-    height: 807,
+    height: 809,
+    caption: "实机战斗冒烟测试 · 验证核心机制先于美术资产",
   },
 ];
-
-export const devRepo = {
-  label: "GitHub",
-  href: "https://github.com/Swordingman/STS2_HoolheyakMod",
-};

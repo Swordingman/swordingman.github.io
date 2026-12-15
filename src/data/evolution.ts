@@ -42,10 +42,11 @@ export interface EvolutionRow {
 export const evolutionRows: EvolutionRow[] = [
   { dimension: "扩展手段", sts1: "字节码补丁，51 处", sts2: "模型类注册，14 处补丁" },
   { dimension: "屏障的实现", sts1: "拦下伤害自己算抵扣", sts2: "覆写伤害管线钩子" },
-  { dimension: "自定义 UI", sts1: "直接绘制到画面", sts2: "自定义 Godot 控件" },
-  { dimension: "难度与预设", sts1: "自建选人界面控件", sts2: "配置项 + 动态面板" },
-  { dimension: "动画运行时", sts1: "自带 Spine 3.8", sts2: "引擎提供 + 格式转换" },
-  { dimension: "多人联机", sts1: "不存在", sts2: "逐玩家状态同步" },
+  { dimension: "自定义 UI", sts1: "直接绘制到画面", sts2: "自定义 Godot 控件与预设面板" },
+  { dimension: "难度与预设", sts1: "自建选人界面控件", sts2: "配置项 + 苦修之章 / 念写相机动态面板" },
+  { dimension: "动画运行时", sts1: "自带 Spine 3.8", sts2: "GDExtension + 三态数值驱动待机" },
+  { dimension: "多人联机", sts1: "不存在", sts2: "逐玩家皮肤与自定义网络消息同步" },
+  { dimension: "上游更新适配", sts1: "人工逐个排查报错", sts2: "自研 Python .NET API Diff 静态分析工具链" },
 ];
 
 export const comparisons: Comparison[] = [
@@ -244,3 +245,65 @@ public sealed class PenanceConfig : SimpleModConfig
       "想做的事没变——让玩家选不同的开局条件。变的是这件事要花多少力气：STS1 得自己造控件、自己管输入、自己存盘；STS2 交给框架，代码只剩下一个声明。这是「想法没变，实现想法的方式变轻了」。",
   },
 ];
+
+/**
+ * Self-built Python .NET static analysis toolchain (`_apidiff`),
+ * verified directly against D:\Projects\SlayTheSpireMods\sts2\_apidiff\.
+ */
+export interface ToolingModule {
+  script: string;
+  role: string;
+  detail: string;
+}
+
+export const apiDiffTooling = {
+  title: "自研 Python .NET API Diff 静态分析工具链（_apidiff）",
+  period: "2026.09 – 2026.11",
+  stack: "Python · dnfile · pefile · .NET Metadata / IL",
+  summary:
+    "《杀戮尖塔 2》测试版与正式版迭代频繁，上游改动一个虚方法签名或枚举值，就可能导致多个角色 Mod 在运行时才炸掉。为此基于 dnfile / pefile 编写了一套离线程序集静态分析脚本，在游戏更新后自动扫描 API 变更与 Mod 断裂点。",
+  modules: [
+    {
+      script: "dump_api.py · diff_api.py · dump_enums.py",
+      role: "API 表面导出与跨版本 Diff",
+      detail: "直接解码 .NET 元数据表与签名 Blob，比对新旧 sts2.dll（Stable / Beta）的类型、方法签名与枚举成员变更。",
+    },
+    {
+      script: "il_hash.py · callgraph.py · il_callers.py",
+      role: "IL 哈希与调用图分析",
+      detail: "即便方法签名没变，也通过方法体 IL 哈希定位逻辑静默改写，并追踪关键调用链上下游。",
+    },
+    {
+      script: "dump_mod_refs.py · check_overrides.py · check_targets.py",
+      role: "Mod 引用与补丁断裂检测",
+      detail: "扫描斥罪、霍尔海雅与 BaseLib 的程序集外部引用、虚方法 Override 与 Harmony 目标，一键定位跨分支失效点。",
+    },
+  ] as ToolingModule[],
+  excerpt: {
+    file: "dump_api.py",
+    path: "sts2/_apidiff/dump_api.py",
+    code: `# 节选自 _apidiff/dump_api.py（解码 .NET Signature Blob 中的类型签名）
+class Reader:
+    def __init__(self, blob, res):
+        self.b = blob
+        self.i = 0
+        self.res = res
+
+    def cint(self):
+        b0 = self.u8()
+        if b0 & 0x80 == 0:
+            return b0
+        if b0 & 0xC0 == 0x80:
+            return ((b0 & 0x3F) << 8) | self.u8()
+        return ((b0 & 0x1F) << 24) | (self.u8() << 16) | (self.u8() << 8) | self.u8()
+
+    def tdor(self):
+        v = self.cint()
+        tag, row = v & 3, v >> 2
+        if tag == 0: return self.res.typedef_name(row)
+        if tag == 1: return self.res.typeref_name(row)
+        if tag == 2: return self.res.typespec_name(row)
+        return "?"`,
+    note: "不依赖反编译 GUI，直接在 Python 中解析 ECMA-335 压缩整数与 TypeDefOrRef 编码索引，几秒内完成全量 10 MB 游戏程序集比对。",
+  },
+};

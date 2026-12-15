@@ -1,18 +1,10 @@
 <script setup lang="ts">
 /**
- * Project story block (spec §2.3).
+ * Project story block.
  *
  * Two layouts, one component:
- *   feature — full-width: meta rail beside the narrative column
+ *   feature — full-width: meta rail beside the narrative column + multi-figure grid
  *   compact — half-width: meta information above the narrative, no card frame
- *
- * Deliberately no card border and no shadow. Compact blocks are separated by
- * a single top rule, so the three projects never read as an equal-weight
- * wall of tiles.
- *
- * The "完整案例" call-to-action targets /work/sts2-penance, which is not part
- * of this slice. Rather than emitting a link that 404s, it renders as a
- * disabled control until the route exists (spec §8.2).
  */
 import MetaRail from "./MetaRail.vue";
 import FactList from "./FactList.vue";
@@ -25,7 +17,6 @@ const props = withDefaults(
   { variant: "compact" },
 );
 
-/** Only STS2 Penance has a deep page; others have no link to give. */
 const hasCaseStudy = props.project.id === "sts2-penance";
 const caseStudyHref = `/work/${props.project.id}`;
 </script>
@@ -37,15 +28,20 @@ const caseStudyHref = `/work/${props.project.id}`;
     </div>
 
     <div class="story__main">
-      <h3 class="story__title">
-        {{ project.character }}
-        <span class="story__sep" aria-hidden="true">·</span>
-        <span class="story__game">{{ project.game }}</span>
-      </h3>
+      <div class="story__header">
+        <h3 class="story__title">
+          {{ project.character }}
+          <span class="story__sep" aria-hidden="true">·</span>
+          <span class="story__game">{{ project.game }}</span>
+        </h3>
+        <p v-if="project.traction" class="story__traction u-mono">
+          {{ project.traction }}
+        </p>
+      </div>
 
       <p class="story__summary">{{ project.summary }}</p>
 
-      <FactList :facts="project.facts" />
+      <FactList class="story__facts" :facts="project.facts" />
 
       <ul class="story__highlights" role="list">
         <li v-for="item in project.highlights" :key="item.lead" class="story__item">
@@ -54,7 +50,11 @@ const caseStudyHref = `/work/${props.project.id}`;
         </li>
       </ul>
 
-      <div v-if="project.figures?.length" class="story__figures">
+      <div
+        v-if="project.figures?.length"
+        class="story__figures"
+        :class="{ 'story__figures--multi': project.figures.length > 1 }"
+      >
         <AppFigure
           v-for="fig in project.figures"
           :key="fig.src"
@@ -64,7 +64,7 @@ const caseStudyHref = `/work/${props.project.id}`;
 
       <div v-if="variant === 'feature' && hasCaseStudy" class="story__cta">
         <RouterLink class="cta" :to="caseStudyHref">
-          完整案例<span aria-hidden="true"> →</span>
+          完整架构案例<span aria-hidden="true"> →</span>
         </RouterLink>
       </div>
     </div>
@@ -78,12 +78,30 @@ const caseStudyHref = `/work/${props.project.id}`;
   gap: var(--space-5);
 }
 
+.story__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
 .story__title {
   font-family: var(--font-serif);
   font-size: var(--fs-h3);
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
+}
+
+.story__traction {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--bronze) 40%, transparent);
+  border-radius: var(--radius-1);
+  background: var(--bronze-wash);
+  color: var(--bronze);
+  font-size: var(--fs-tiny);
 }
 
 .story__sep {
@@ -103,35 +121,38 @@ const caseStudyHref = `/work/${props.project.id}`;
   font-size: var(--fs-small);
 }
 
+.story__facts {
+  margin-top: var(--space-4);
+}
+
 .story__highlights {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-top: var(--space-4);
   padding: 0;
-  max-width: var(--measure);
+  max-width: 42em;
 }
 
 .story__item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5em;
+  display: block;
   font-size: var(--fs-small);
+  line-height: 1.7;
 }
 
 .story__lead {
   color: var(--ink);
   font-weight: 600;
+  margin-right: 0.55em;
 }
 
 .story__body {
   color: var(--ink-muted);
 }
 
-/* --- Feature variant: rail beside narrative, divided by a hairline ------- */
 @media (min-width: 1024px) {
   .story--feature {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
     gap: 0;
   }
 
@@ -142,11 +163,9 @@ const caseStudyHref = `/work/${props.project.id}`;
 
   .story--feature .story__main {
     padding-left: var(--space-6);
-    max-width: 720px;
   }
 }
 
-/* --- Compact variant ---------------------------------------------------- */
 .story--compact {
   padding-top: var(--space-5);
   border-top: 1px solid var(--rule-strong);
@@ -164,13 +183,16 @@ const caseStudyHref = `/work/${props.project.id}`;
   margin-top: var(--space-6);
 }
 
-/* --- CTA ---------------------------------------------------------------- */
+@media (min-width: 768px) {
+  .story__figures--multi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .story__cta {
   margin-top: var(--space-6);
 }
 
-/* Minimal outline with a faint pressed edge; on hover it takes ink, like a
-   stamp coming down on the page. */
 .cta {
   display: inline-block;
   padding: var(--space-2) var(--space-5);
@@ -190,5 +212,4 @@ const caseStudyHref = `/work/${props.project.id}`;
   color: var(--paper-raised);
   box-shadow: 0 1px 3px rgba(143, 22, 22, 0.28);
 }
-
 </style>

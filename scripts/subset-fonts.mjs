@@ -38,6 +38,7 @@ const SOURCES = {
   body: {
     env: "FONT_NOTO_SANS_SC",
     candidates: [
+      "C:/Windows/Fonts/NotoSansSC-VF.ttf",
       "/mnt/c/Windows/Fonts/NotoSansSC-VF.ttf",
       "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf",
       "/usr/share/fonts/truetype/noto/NotoSansSC-Regular.ttf",
@@ -66,6 +67,8 @@ const SOURCES = {
   mono: {
     env: "FONT_CASCADIA_MONO",
     candidates: [
+      "C:/Windows/Fonts/CascadiaMono.ttf",
+      "C:/Windows/Fonts/CascadiaCode.ttf",
       "/mnt/c/Windows/Fonts/CascadiaMono.ttf",
       "/mnt/c/Windows/Fonts/CascadiaCode.ttf",
     ],
@@ -115,7 +118,8 @@ function resolveSource(spec) {
   const fromEnv = process.env[spec.env];
   if (fromEnv && existsSync(fromEnv)) return fromEnv;
   for (const candidate of spec.candidates) {
-    const abs = candidate.startsWith("/") ? candidate : join(ROOT, candidate);
+    const isAbs = candidate.startsWith("/") || /^[A-Za-z]:[\\/]/.test(candidate);
+    const abs = isAbs ? candidate : join(ROOT, candidate);
     if (existsSync(abs)) return abs;
   }
   return null;

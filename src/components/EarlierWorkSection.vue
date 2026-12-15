@@ -1,26 +1,25 @@
 <script setup lang="ts">
 /**
- * Earlier Work.
- *
- * Each entry is a bordered card: the video cover sits in a framed window at
- * the top, and the text below is grouped into its own padded block. The
- * historical-record footnote is part of the section, not an optional caption,
- * and must survive every viewport.
+ * Earlier Work & Prototypes — Monster Hunter Wilds audio mods & Terraria Mod.
  */
 import SectionShell from "./SectionShell.vue";
 import ExternalLink from "./ExternalLink.vue";
 import AppFigure from "./AppFigure.vue";
-import { earlierFootnote, earlierIntro, earlierWork } from "../data/earlier";
+import {
+  earlierFootnote,
+  earlierIntro,
+  earlierWork,
+  terrariaPrototype,
+} from "../data/earlier";
 </script>
 
 <template>
   <SectionShell
     id="earlier-work"
-    index="04"
+    index="05"
     label="Earlier Work"
-    title="更早的作品"
+    title="更早的作品与原型"
     :intro="earlierIntro"
-    tone="alt"
   >
     <ul class="earlier" role="list">
       <li v-for="work in earlierWork" :key="work.id" class="earlier__item">
@@ -53,11 +52,20 @@ import { earlierFootnote, earlierIntro, earlierWork } from "../data/earlier";
     </ul>
 
     <p class="earlier__footnote">{{ earlierFootnote }}</p>
+
+    <article class="proto">
+      <div class="proto__meta">
+        <span class="proto__date u-mono">{{ terrariaPrototype.date }}</span>
+        <span class="proto__game u-mono">{{ terrariaPrototype.game }}</span>
+        <span class="proto__stack u-mono">{{ terrariaPrototype.stack }}</span>
+      </div>
+      <h3 class="proto__title">{{ terrariaPrototype.title }}</h3>
+      <p class="proto__summary">{{ terrariaPrototype.summary }}</p>
+    </article>
   </SectionShell>
 </template>
 
 <style scoped>
-/* Three leaves, not a rule-separated list. */
 .earlier {
   display: grid;
   gap: var(--space-5);
@@ -75,8 +83,6 @@ import { earlierFootnote, earlierIntro, earlierWork } from "../data/earlier";
   overflow: hidden;
 }
 
-/* The cover sits in its own window, separated from the text by a printed
-   rule rather than butting straight into it. */
 .earlier__thumb {
   margin: 0;
   padding: var(--space-3);
@@ -110,7 +116,6 @@ import { earlierFootnote, earlierIntro, earlierWork } from "../data/earlier";
   font-size: var(--fs-tiny);
 }
 
-/* A printed rule separates the metadata from the figure. */
 .earlier__plays {
   display: flex;
   align-items: baseline;
@@ -149,6 +154,44 @@ import { earlierFootnote, earlierIntro, earlierWork } from "../data/earlier";
   font-size: var(--fs-tiny);
 }
 
+/* --- Terraria prototype callout ----------------------------------------- */
+.proto {
+  margin-top: var(--space-7);
+  padding: var(--space-5);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--bronze);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-leaf);
+}
+
+.proto__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--fs-tiny);
+  color: var(--ink-faint);
+}
+
+.proto__stack {
+  color: var(--bronze);
+}
+
+.proto__title {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.proto__summary {
+  margin-top: var(--space-2);
+  max-width: 44em;
+  color: var(--ink-muted);
+  font-size: var(--fs-small);
+}
+
 @media (min-width: 768px) {
   .earlier {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -156,6 +199,4 @@ import { earlierFootnote, earlierIntro, earlierWork } from "../data/earlier";
     border-top: 0;
   }
 }
-
-
 </style>

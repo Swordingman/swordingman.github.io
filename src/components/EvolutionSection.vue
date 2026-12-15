@@ -1,28 +1,30 @@
 <script setup lang="ts">
 /**
- * Evolution (spec §2.4).
+ * Evolution & Tooling.
  *
- * The site's differentiator: the same mechanic intent, implemented twice in
- * two engines. Three real code pairs plus a six-dimension overview table.
+ * Shows the STS1 → STS2 architectural shift (table + real Java vs C# code
+ * comparisons) plus the self-built Python .NET API Diff static analysis
+ * toolchain (`_apidiff`) created to survive frequent upstream STS2 updates.
  */
 import SectionShell from "./SectionShell.vue";
 import CodeCompare from "./CodeCompare.vue";
-import { comparisons, evolutionRows } from "../data/evolution";
+import CodeBlock from "./CodeBlock.vue";
+import { apiDiffTooling, comparisons, evolutionRows } from "../data/evolution";
 </script>
 
 <template>
   <SectionShell
     id="evolution"
     index="02"
-    label="Evolution"
-    title="同一个设计，两代引擎"
-    intro="这不是「Java 换成了 C#」。同一个机制意图，在两代引擎里要用完全不同的方式实现——而这件事本身，才是这里想说的。"
+    label="Evolution & Tooling"
+    title="两代引擎演进与自研工具链"
+    intro="这不是「Java 换成了 C#」。同一个机制意图，在两代引擎里要用完全不同的方式实现；而当游戏版本频繁迭代、双分支并行时，则需要自己写工具来提前定位接口断裂点。"
     tone="alt"
   >
     <div class="evo">
       <table class="evo__table">
         <caption class="u-visually-hidden">
-          杀戮尖塔 1 与杀戮尖塔 2 的六个实现维度对照
+          杀戮尖塔 1 与杀戮尖塔 2 的七个实现维度对照
         </caption>
         <thead>
           <tr>
@@ -42,15 +44,44 @@ import { comparisons, evolutionRows } from "../data/evolution";
 
       <CodeCompare :items="comparisons" />
 
+      <section class="tooling" aria-labelledby="tooling-heading">
+        <div class="tooling__head">
+          <div>
+            <p class="u-label tooling__eyebrow">{{ apiDiffTooling.period }} · {{ apiDiffTooling.stack }}</p>
+            <h3 id="tooling-heading" class="tooling__title">{{ apiDiffTooling.title }}</h3>
+          </div>
+        </div>
+
+        <p class="tooling__summary">{{ apiDiffTooling.summary }}</p>
+
+        <div class="tooling__grid">
+          <ul class="tooling__modules" role="list">
+            <li v-for="mod in apiDiffTooling.modules" :key="mod.script" class="tooling__mod">
+              <p class="tooling__script u-mono">{{ mod.script }}</p>
+              <p class="tooling__role">{{ mod.role }}</p>
+              <p class="tooling__detail">{{ mod.detail }}</p>
+            </li>
+          </ul>
+
+          <div class="tooling__code">
+            <CodeBlock
+              :file="apiDiffTooling.excerpt.file"
+              :path="apiDiffTooling.excerpt.path"
+              :code="apiDiffTooling.excerpt.code"
+            />
+            <p class="tooling__note">{{ apiDiffTooling.excerpt.note }}</p>
+          </div>
+        </div>
+      </section>
+
       <p class="evo__closing">
-        从往一个封死的游戏里塞东西，到在一个开放的模型系统上构建内容，并自己解决它带来的新问题。
+        从往一个封死的游戏里塞补丁，到在开放模型系统上构建多角色框架，再到用离线静态分析工具守住跨版本兼容性。
       </p>
     </div>
   </SectionShell>
 </template>
 
 <style scoped>
-/* --- Overview table: rules only, no outer frame ------------------------- */
 .evo__table {
   width: 100%;
   border-collapse: collapse;
@@ -84,6 +115,80 @@ import { comparisons, evolutionRows } from "../data/evolution";
   color: var(--ink-muted);
 }
 
+/* --- Tooling subsection ------------------------------------------------- */
+.tooling {
+  margin-top: var(--space-8);
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.tooling__eyebrow {
+  color: var(--bronze);
+  margin-bottom: var(--space-2);
+}
+
+.tooling__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tooling__summary {
+  margin-top: var(--space-3);
+  max-width: 44em;
+  color: var(--ink-muted);
+  font-size: var(--fs-small);
+}
+
+.tooling__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.tooling__modules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+}
+
+.tooling__mod {
+  padding: var(--space-4);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--bronze);
+  border-radius: var(--radius-2);
+}
+
+.tooling__script {
+  color: var(--state-code);
+  font-size: var(--fs-tiny);
+}
+
+.tooling__role {
+  margin-top: var(--space-1);
+  font-weight: 600;
+  color: var(--ink);
+  font-size: var(--fs-small);
+}
+
+.tooling__detail {
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--fs-small);
+}
+
+.tooling__note {
+  margin-top: var(--space-3);
+  color: var(--ink-faint);
+  font-size: var(--fs-tiny);
+  line-height: 1.7;
+}
+
 .evo__closing {
   margin-top: var(--space-7);
   padding-top: var(--space-5);
@@ -92,7 +197,13 @@ import { comparisons, evolutionRows } from "../data/evolution";
   color: var(--ink);
 }
 
-/* --- Mobile: stack each dimension into its own block -------------------- */
+@media (min-width: 1024px) {
+  .tooling__grid {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: start;
+  }
+}
+
 @media (max-width: 767px) {
   .evo__table,
   .evo__table tbody,
@@ -126,7 +237,6 @@ import { comparisons, evolutionRows } from "../data/evolution";
     gap: var(--space-3);
   }
 
-  /* Re-introduce the column labels that the header row lost. */
   .evo__table td::before {
     font-family: var(--font-mono);
     font-size: var(--fs-tiny);

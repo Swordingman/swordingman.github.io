@@ -28,8 +28,14 @@ defineProps<{ project: Project }>();
       </div>
     </dl>
 
-    <div class="rail__link">
+    <div class="rail__links">
       <ExternalLink :href="project.repo.href" :label="project.repo.label" />
+      <ExternalLink
+        v-for="ext in project.extraLinks"
+        :key="ext.href"
+        :href="ext.href"
+        :label="ext.label"
+      />
     </div>
   </div>
 </template>
@@ -72,6 +78,12 @@ defineProps<{ project: Project }>();
   font-family: var(--font-mono);
   font-size: var(--fs-mono);
   color: var(--ink-muted);
+}
+
+.rail__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* Mobile: fold the rail into a wrapped row of labels. */

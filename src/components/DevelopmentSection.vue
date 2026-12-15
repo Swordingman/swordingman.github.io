@@ -1,23 +1,25 @@
 <script setup lang="ts">
 /**
- * In Development (spec §2.5).
+ * In Development — STS2 SilverAsh (`STS2_SilverAsh`).
  *
- * STS2 Ho'olheyak is unfinished, and the page must say so at every viewport.
- * The "开发中" stamp is rendered outside the collapsible content so no
- * accordion state or mobile fold can ever hide it.
- *
- * The three groups are strictly separated. There is no progress bar: a
- * percentage cannot be evidenced, and three honest buckets say more than a
- * number would.
+ * Keeps the strict status discipline: "开发中" is always visible outside
+ * collapsible controls, and the three groups (已完成 / 进行中 / 计划中)
+ * stay strictly separated.
  */
 import { ref } from "vue";
 import SectionShell from "./SectionShell.vue";
 import StatusStamp from "./StatusStamp.vue";
-import ExternalLink from "./ExternalLink.vue";
+import FactList from "./FactList.vue";
 import AppFigure from "./AppFigure.vue";
-import { authorQuote, commits, developmentGroups, devFigures, devRepo } from "../data/development";
+import {
+  authorQuote,
+  devFacts,
+  devFigures,
+  developmentGroups,
+  developmentProject,
+  milestones,
+} from "../data/development";
 
-/** Mobile accordion: only "已完成" starts open. */
 const open = ref<Record<string, boolean>>({ done: true, wip: false, planned: false });
 
 function toggle(id: string) {
@@ -31,25 +33,27 @@ function toggle(id: string) {
     index="03"
     label="In Development"
     title="现在在做"
-    intro="这是一个进行中的工程快照，不是成品。下面区分了已经做完的、正在做的，和计划要做的。"
+    intro="霍尔海雅已正式发布上线；当前正在复用双分支框架与共用 PCK 管线，快速验证第三套角色原型「凛御银灰」。下面如实区分了已完成、进行中与计划中的部分。"
   >
     <article class="dev">
-      <!-- Status is always visible, never inside the collapsible body. -->
       <div class="dev__status">
         <StatusStamp status="in-development" />
-        <span class="dev__updated u-mono">最近提交 2026-09-09</span>
+        <span class="dev__updated u-mono">{{ developmentProject.updated }}</span>
+        <span class="dev__code u-mono">{{ developmentProject.codeName }}</span>
       </div>
 
       <h3 class="dev__title">
-        霍尔海雅 <span class="dev__sep" aria-hidden="true">·</span>
-        <span class="dev__game">杀戮尖塔 2</span>
+        {{ developmentProject.character }}
+        <span class="dev__sep" aria-hidden="true">·</span>
+        <span class="dev__game">{{ developmentProject.game }}</span>
       </h3>
 
       <p class="dev__summary u-measure">
-        把六个占星相位从旧引擎的隐式约定，重建成显式状态机。
+        {{ developmentProject.summary }}
       </p>
 
-      <!-- Three groups: columns on desktop, accordions on mobile -->
+      <FactList class="dev__facts" :facts="devFacts" />
+
       <div class="dev__groups">
         <section
           v-for="group in developmentGroups"
@@ -66,7 +70,11 @@ function toggle(id: string) {
               @click="toggle(group.id)"
             >
               <span class="dev__group-title">{{ group.title }}</span>
-              <span class="dev__chevron" :class="{ 'dev__chevron--open': open[group.id] }" aria-hidden="true">+</span>
+              <span
+                class="dev__chevron"
+                :class="{ 'dev__chevron--open': open[group.id] }"
+                aria-hidden="true"
+              >+</span>
             </button>
           </h4>
 
@@ -87,30 +95,24 @@ function toggle(id: string) {
         <AppFigure v-for="fig in devFigures" :key="fig.src" :figure="fig" />
       </div>
 
-      <!-- Real commit history -->
       <div class="dev__timeline">
-        <h4 class="u-label dev__timeline-title">提交记录</h4>
+        <h4 class="u-label dev__timeline-title">近期研发里程碑</h4>
         <ol class="timeline" role="list">
-          <li v-for="commit in commits" :key="commit.hash" class="timeline__item">
+          <li v-for="item in milestones" :key="item.date + item.tag" class="timeline__item">
             <span class="timeline__dot" aria-hidden="true"></span>
-            <span class="timeline__date">{{ commit.date }}</span>
-            <span class="timeline__subject">{{ commit.subject }}</span>
-            <span class="timeline__hash">{{ commit.hash }}</span>
+            <span class="timeline__date">{{ item.date }}</span>
+            <span class="timeline__tag u-mono">{{ item.tag }}</span>
+            <span class="timeline__subject">{{ item.subject }}</span>
           </li>
         </ol>
       </div>
 
-      <!-- Quoted as a development record, not as a slogan (Q-7). -->
       <blockquote class="quote">
         <p class="quote__text">{{ authorQuote.text }}</p>
         <footer class="quote__meta u-mono">
           commit {{ authorQuote.hash }} · {{ authorQuote.note }}
         </footer>
       </blockquote>
-
-      <p class="dev__link">
-        <ExternalLink :href="devRepo.href" :label="devRepo.label" />
-      </p>
     </article>
   </SectionShell>
 </template>
@@ -126,6 +128,11 @@ function toggle(id: string) {
 
 .dev__updated {
   color: var(--ink-faint);
+  font-size: var(--fs-tiny);
+}
+
+.dev__code {
+  color: var(--bronze);
   font-size: var(--fs-tiny);
 }
 
@@ -152,7 +159,10 @@ function toggle(id: string) {
   font-size: var(--fs-small);
 }
 
-/* --- Groups ------------------------------------------------------------- */
+.dev__facts {
+  margin-top: var(--space-5);
+}
+
 .dev__groups {
   display: grid;
   gap: 0;
@@ -200,7 +210,6 @@ function toggle(id: string) {
 }
 
 @media (min-width: 640px) {
-  /* No accordion above this width, so no affordance for one. */
   .dev__chevron {
     display: none;
   }
@@ -216,8 +225,6 @@ function toggle(id: string) {
   font-size: var(--fs-tiny);
 }
 
-/* Collapsing is a small-screen affordance. Above 640px the groups are always
-   expanded, so a panel can never be hidden by a stale accordion state. */
 @media (max-width: 639px) {
   .dev__group-body--closed {
     display: none;
@@ -261,7 +268,6 @@ function toggle(id: string) {
   }
 }
 
-/* --- Timeline ----------------------------------------------------------- */
 .dev__timeline {
   margin-top: var(--space-7);
 }
@@ -286,7 +292,7 @@ function toggle(id: string) {
 }
 
 .timeline__dot {
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   align-self: start;
   margin-top: 0.55em;
   width: 7px;
@@ -302,20 +308,18 @@ function toggle(id: string) {
   color: var(--ink-faint);
 }
 
+.timeline__tag {
+  grid-column: 2;
+  color: var(--bronze);
+  font-size: var(--fs-tiny);
+}
+
 .timeline__subject {
+  grid-column: 2;
   color: var(--ink-muted);
   font-size: var(--fs-small);
 }
 
-.timeline__hash {
-  grid-column: 2;
-  font-family: var(--font-mono);
-  font-size: var(--fs-tiny);
-  color: var(--rule-strong);
-}
-
-/* --- Quote as a record -------------------------------------------------- */
-/* A quoted line from the development log, set as a marginal note. */
 .quote {
   margin: var(--space-7) 0 0;
   padding: var(--space-4) var(--space-5);
@@ -339,11 +343,6 @@ function toggle(id: string) {
   color: var(--ink-faint);
 }
 
-.dev__link {
-  margin-top: var(--space-6);
-}
-
-/* --- Desktop: three columns, always expanded ---------------------------- */
 @media (min-width: 1024px) {
   .dev__groups {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -357,7 +356,6 @@ function toggle(id: string) {
     border-bottom: 0;
   }
 
-  /* The toggle stops being a control on desktop. */
   .dev__group-toggle {
     cursor: default;
     min-height: 0;
@@ -367,7 +365,6 @@ function toggle(id: string) {
     display: none;
   }
 
-  /* Force-open regardless of accordion state. */
   .dev__group-body--closed {
     display: block;
   }
@@ -375,11 +372,10 @@ function toggle(id: string) {
   .timeline {
     flex-direction: row;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-5);
     position: relative;
   }
 
-  /* Connecting rule behind the dots. */
   .timeline::before {
     content: "";
     position: absolute;
@@ -400,12 +396,11 @@ function toggle(id: string) {
     grid-row: auto;
     margin-bottom: var(--space-2);
     background: var(--paper);
-    border: 1px solid var(--ink-faint);
-    width: 7px;
-    height: 7px;
+    border: 1.5px solid var(--bronze);
   }
 
-  .timeline__hash {
+  .timeline__tag,
+  .timeline__subject {
     grid-column: auto;
   }
 }

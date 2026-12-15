@@ -1,18 +1,9 @@
 /**
- * Earlier work — Monster Hunter Wilds audio mods.
+ * Earlier work & gameplay prototypes — Monster Hunter Wilds audio mods & Terraria Mod.
  *
- * Evidence boundary (PORTFOLIO_CONTEXT.md §4): the only admissible facts are
- * the video titles, publication dates, the saved screenshots, and the public
- * Bilibili pages. The author cannot recall the production process, so there
- * is deliberately NO description of tools, audio processing, file formats or
- * reverse engineering anywhere in this file — and none may be added.
- *
- * The monster-hunter images are the author's own Bilibili video covers, so
- * they represent the works accurately. They remain historical records, not
- * marketing artwork.
- *
- * View counts are point-in-time records captured by the author, not live
- * figures. The UI must always present them with the historical footnote.
+ * Evidence boundary for MHW: only video titles, publication dates, saved covers,
+ * and public Bilibili pages are stated. View counts are historical point-in-time
+ * records, always presented with the footnote.
  */
 
 export interface EarlierWork {
@@ -31,6 +22,14 @@ export interface EarlierWork {
   cover: string;
   coverWidth: number;
   coverHeight: number;
+}
+
+export interface PrototypeNote {
+  title: string;
+  game: string;
+  date: string;
+  stack: string;
+  summary: string;
 }
 
 export const earlierWork: EarlierWork[] = [
@@ -72,7 +71,17 @@ export const earlierWork: EarlierWork[] = [
   },
 ];
 
-export const earlierIntro = "在做角色 Mod 之前，我先从改声音开始。";
+export const terrariaPrototype: PrototypeNote = {
+  title: "薛定谔的蒙眼布（装备机制 Mod）",
+  game: "泰拉瑞亚 · tModLoader",
+  date: "2025-08",
+  stack: "C# · tModLoader API",
+  summary:
+    "在投入《杀戮尖塔》角色体系之前的一次 C# 玩法原型实验：独立设计与实现「装备特效 + 随机武器切换」规则与程序逻辑，用来验证高随机性战斗节奏的趣味性。",
+};
+
+export const earlierIntro =
+  "在做大型角色 Mod 之前，我先从重构打击音效和小型机制原型开始。";
 
 export const earlierFootnote =
-  "播放数据为发布时可确认的历史记录，非实时数据。";
+  "B 站播放数据为发布时可确认的历史记录，非实时数据。";

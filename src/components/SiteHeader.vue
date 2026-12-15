@@ -20,10 +20,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "selected-work", label: "作品" },
-  { id: "evolution", label: "演进" },
+  { id: "selected-work", label: "角色 Mod" },
+  { id: "evolution", label: "演进与工具" },
   { id: "in-development", label: "开发中" },
-  { id: "earlier-work", label: "早期作品" },
+  { id: "engineering", label: "工程与全栈" },
+  { id: "earlier-work", label: "其他原型" },
   { id: "about", label: "关于" },
 ];
 
@@ -102,7 +103,7 @@ onBeforeUnmount(() => {
 
     <div class="header__inner">
       <RouterLink class="brand" to="/" @click="closeMenu">
-        <span class="brand__name">{{ identity.name }}</span>
+        <span class="brand__name">{{ identity.realName }} · {{ identity.name }}</span>
         <span class="brand__handle">{{ identity.handle }}</span>
       </RouterLink>
 
